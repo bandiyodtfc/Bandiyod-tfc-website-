@@ -53,6 +53,16 @@
       <div id="status" role="status" aria-live="polite">Login ചെയ്താൽ തുടർന്നു പോകാം.</div>
       <p id="denied" class="warning" hidden>ഈ അക്കൗണ്ട് TFC അഡ്മിൻ ലിസ്റ്റിൽ ഇല്ല. നിലവിലെ പോർട്ടലിലെ അതേ അഡ്മിൻ Google അക്കൗണ്ട് ഉപയോഗിക്കുക.</p>
     </section>
+    <section class="panel" id="homeHeroPanel" hidden>
+      <h2>🏠 Home Page Main Photo മാറ്റുക</h2>
+      <p class="muted">ഹോം പേജിലെ പ്രധാന (Hero) ഫോട്ടോ ഇവിടെനിന്ന് മാറ്റാം. പുതിയ ഫോട്ടോ Save ചെയ്താൽ വെബ്സൈറ്റിൽ ഉടൻ കാണും. നിലവിലെ മറ്റു പോസ്റ്റുകൾക്കും പേജുകൾക്കും മാറ്റമില്ല.</p>
+      <form id="homeHeroForm">
+        <label for="homeHeroPhoto">പുതിയ Home Page ഫോട്ടോ തിരഞ്ഞെടുക്കുക</label>
+        <div class="filebox"><input id="homeHeroPhoto" type="file" accept="image/*" required><img id="homeHeroPreview" alt="Home Page photo preview" hidden style="display:block;width:100%;max-width:520px;max-height:300px;object-fit:cover;margin-top:12px;border-radius:10px"></div>
+        <div class="actions"><button id="homeHeroSave" type="submit">Home Page Photo Save ചെയ്യുക</button><button id="homeHeroReset" type="button" class="secondary">പഴയ ഡിഫോൾട്ട് ഫോട്ടോ തിരികെ വെക്കുക</button></div>
+      </form>
+      <div id="homeHeroStatus" role="status" aria-live="polite" style="padding:12px;margin-top:14px;border-radius:10px;background:#eef7ee;color:#214e29;font-size:13px;font-weight:750">Admin Login ചെയ്ത ശേഷം ഫോട്ടോ മാറ്റാം.</div>
+    </section>
     <section class="panel" id="editor" hidden>
       <h2>പോസ്റ്റ് ചേർക്കുക / തിരുത്തുക</h2>
       <p class="warning">ചിത്രങ്ങൾ Firebase Realtime Database-ലേക്ക് ചെറിയ JPEG രൂപത്തിൽ സേവ് ചെയ്യും. ഫോട്ടോയിലെ ചെറിയ എഴുത്തുകൾ അപ്‌ലോഡിനു ശേഷം പരിശോധിക്കുക.</p>
@@ -98,7 +108,8 @@
       <div id="postList"><p class="muted">Admin Login ആവശ്യമാണ്.</p></div>
     </section>
   </main>
-  <script type="module" src="./tfc-admin-posts.js?v=92.0"></script>
+  <script type="module" src="./tfc-admin-posts.js?v=93.0"></script>
+  <script type="module" src="./tfc-admin-home-hero.js?v=93.0"></script>
   <script type="module" src="./tfc-admin-fest-gallery.js?v=91.0"></script>
 </body>
 </html>

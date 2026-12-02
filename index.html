@@ -48,7 +48,7 @@
     .btn-outline:hover{background:rgba(255,255,255,.14)}
     .menu-btn{display:none;border:1px solid #4b5758;color:white;background:transparent;border-radius:10px;width:42px;height:42px;align-items:center;justify-content:center;cursor:pointer;font-size:24px}
     .hero{min-height:630px;position:relative;overflow:hidden;display:flex;align-items:center;background:#10191b}
-    .hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,16,18,.94) 0%,rgba(9,16,18,.81) 38%,rgba(9,16,18,.45) 75%,rgba(9,16,18,.58) 100%),linear-gradient(0deg,#111719,transparent 25%),url('./tfc-login-bg.jpg') center/cover no-repeat;transform:scale(1.01)}
+    .hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,16,18,.94) 0%,rgba(9,16,18,.81) 38%,rgba(9,16,18,.45) 75%,rgba(9,16,18,.58) 100%),linear-gradient(0deg,#111719,transparent 25%),var(--tfc-home-hero-image, url('./tfc-login-bg.jpg')) center/cover no-repeat;transform:scale(1.01)}
     .hero:after{content:"";position:absolute;right:-80px;bottom:-240px;width:520px;height:520px;border:1px solid rgba(244,206,40,.15);border-radius:50%;box-shadow:0 0 0 80px rgba(244,206,40,.03),0 0 0 160px rgba(244,206,40,.02);pointer-events:none}
     .hero-inner{position:relative;z-index:1;padding:100px 0 112px}
     .eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--gold);font-weight:850;letter-spacing:.2em;font-size:12px;text-transform:uppercase}
@@ -114,7 +114,7 @@
       .nav-links a{padding:14px 10px;border-bottom:1px solid #2b3436;font-size:14px}
       .nav-links .mobile-login{display:block}
       .hero{min-height:590px}
-      .hero:before{background:linear-gradient(90deg,rgba(9,16,18,.92),rgba(9,16,18,.56)),linear-gradient(0deg,#111719,transparent 36%),url('./tfc-login-bg.jpg') center/cover no-repeat}
+      .hero:before{background:linear-gradient(90deg,rgba(9,16,18,.92),rgba(9,16,18,.56)),linear-gradient(0deg,#111719,transparent 36%),var(--tfc-home-hero-image, url('./tfc-login-bg.jpg')) center/cover no-repeat}
       .hero-inner{padding:80px 0 98px}
       .hero h1{font-size:clamp(45px,12vw,73px)}
       section{padding:70px 0}
@@ -1108,6 +1108,7 @@
     })();
     document.getElementById('year').textContent=new Date().getFullYear();
   </script>
+  <script type="module" src="./tfc-home-hero.js?v=93.0"></script>
   <script type="module" src="./tfc-home-posts.js?v=92.0"></script>
   <script type="module" src="./tfc-fest-gallery.js?v=92.0"></script>
 </body>
