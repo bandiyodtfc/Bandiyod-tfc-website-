@@ -560,6 +560,7 @@ if (
 
 // AUTHENTICATION
 
+
 async function handleAuthChange(user) {
   const generation = ++authGeneration;
 
@@ -579,6 +580,7 @@ async function handleAuthChange(user) {
   if (!user) return;
 
   try {
+    // Check admin access
     const a = await get(
       ref(db, `admins/${user.uid}`)
     );
@@ -590,15 +592,14 @@ async function handleAuthChange(user) {
 
     admin = a.val() === true;
 
+    // Admin dashboard remains available
     if (admin) {
       show('admin', true);
-
       tab('requests');
       loadAdmin();
-
-      return;
     }
 
+    // ALSO CHECK MEMBER PROFILE
     const u = (
       await get(
         ref(db, `users/${user.uid}`)
@@ -631,9 +632,10 @@ async function handleAuthChange(user) {
         active(m) &&
         m.uid === user.uid
       ) {
-        memberNumber = +number;
+        memberNumber = Number(number);
         currentMemberData = m;
 
+        // Show own member profile
         show('member', true);
 
         renderMember(m);
@@ -644,6 +646,15 @@ async function handleAuthChange(user) {
       }
     }
 
+    // Admin without linked member profile
+    if (admin) {
+      notify(
+        'Admin access active. No linked member profile found.'
+      );
+      return;
+    }
+
+    // Normal member approval flow
     show('pending', true);
 
     if ($('claimNumber')) {
@@ -658,6 +669,7 @@ async function handleAuthChange(user) {
     );
   }
 }
+
 
 $('signIn').onclick = async () => {
   try {
