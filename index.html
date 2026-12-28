@@ -57,7 +57,65 @@
   .co-sponsor-logo{height:105px;padding:5px}
   .co-sponsor-names{font-size:10px}
 }
-    :root {
+    
+/* TFC CO-SPONSOR PREMIUM ANIMATION */
+
+.co-sponsor-section {
+  animation: tfcSponsorGlow 4s ease-in-out infinite;
+}
+
+.co-sponsor-title {
+  position: relative;
+  animation: tfcTitleGlow 3s ease-in-out infinite;
+}
+
+.co-sponsor-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 220, 90, 0.8) 50%,
+    transparent 80%
+  );
+  transform: translateX(-150%);
+  animation: tfcShine 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.co-sponsor-logo img {
+  animation: tfcFloat 4s ease-in-out infinite;
+}
+
+.co-sponsor-logo:nth-child(2) img {
+  animation-delay: -2s;
+}
+
+@keyframes tfcSponsorGlow {
+  0%, 100% {
+    box-shadow: 0 8px 24px rgba(244, 206, 40, .10);
+  }
+  50% {
+    box-shadow: 0 12px 38px rgba(244, 206, 40, .32);
+  }
+}
+
+@keyframes tfcTitleGlow {
+  0%, 100% { text-shadow: 0 0 5px rgba(244,206,40,.2); }
+  50% { text-shadow: 0 0 16px rgba(244,206,40,.8); }
+}
+
+@keyframes tfcShine {
+  0%, 15% { transform: translateX(-150%); }
+  55%, 100% { transform: translateX(150%); }
+}
+
+@keyframes tfcFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-7px) scale(1.035); }
+}
+:root {
       color-scheme: dark;
       --ink:#111719;--ink2:#1d2528;--gold:#f4ce28;--gold2:#ffdf62;
       --paper:#f7f7f2;--muted:#a9b4b5;--white:#ffffff;
