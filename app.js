@@ -2106,6 +2106,7 @@ function findPartialPaymentRequests(
     .map(([id]) => id);
 }
 
+
 async function archiveMemberSafely(event) {
   event.preventDefault();
 
@@ -2115,8 +2116,8 @@ async function archiveMemberSafely(event) {
     $('archiveMemberNumber').value
   ).trim();
 
-  const reason =
-    $('archiveMemberReason').value;
+  const reason = $('archiveMemberReason').value;
+  const notes = $('archiveMemberNotes').value.trim();
 
   if (
     !validNumber(number) ||
@@ -2129,10 +2130,7 @@ async function archiveMemberSafely(event) {
     ].includes(reason) ||
     !$('archiveMemberConfirm').checked
   ) {
-    return notify(
-      'Check archive details.',
-      true
-    );
+    return notify('Check archive details.', true);
   }
 
   if (
@@ -2152,100 +2150,96 @@ async function archiveMemberSafely(event) {
   updateArchiveButton();
 
   try {
-    const m = (
-      await get(
-        ref(db, `members/${number}`)
-      )
-    ).val();
+    const uid = current?.uid;
+    if (!uid || !isAdmin()) {
+      throw Error('Admin authentication required.');
+    }
 
-    if (!editable(m)) {
-      throw Error(
-        'Member missing, archived or locked.'
-      );
+    const memberRef = ref(db, `members/${number}`);
+
+    const m = (await get(memberRef)).val();
+
+    if (!editable(m) || m.status === 'archived') {
+      throw Error('Member missing or already archived.');
     }
 
     const history = (
-      await get(
-        ref(db, `paymentHistory/${number}`)
-      )
+      await get(ref(db, `paymentHistory/${number}`))
     ).val() || {};
 
     const requests = (
-      await get(
-        ref(db, 'paymentRequests')
-      )
+      await get(ref(db, 'paymentRequests'))
     ).val() || {};
 
-    const unresolved =
-      unresolvedRequests(number, requests);
-
-    if (unresolved.length) {
-      throw Error(
-        `${unresolved.length} unresolved payment request(s).`
-      );
+    if (unresolvedRequests(number, requests).length) {
+      throw Error('Unresolved payment requests exist.');
     }
 
     if (
-      findPartialPaymentRequests(
-        number,
-        m,
-        requests
-      ).length
+      findPartialPaymentRequests(number, m, requests).length
     ) {
-      throw Error(
-        'Partial payment approval detected.'
-      );
+      throw Error('Partial payment approval detected.');
     }
 
-    if (
-      (
-        await get(
-          ref(db, `archivedMembers/${number}`)
-        )
-      ).exists()
-    ) {
-      throw Error(
-        'Archive record already exists.'
-      );
+    const existing = (
+      await get(ref(db, `archivedMembers/${number}`))
+    );
+
+    if (existing.exists()) {
+      throw Error('Archive record already exists.');
     }
 
     const corrections = (
-      await get(
-        ref(db, `paymentCorrections/${number}`)
-      )
+      await get(ref(db, `paymentCorrections/${number}`))
     ).val() || {};
 
-    const count = paidMonths(
-      m,
-      history,
-      corrections
-    ).length;
+    const count = paidMonths(m, history, corrections).length;
+    const now = Date.now();
 
-    if (!ARCHIVE_WRITE_ENABLED) {
-      notify(
-        `Archive pre-check passed for #${number}: ` +
-        `${count} paid months. ` +
-        `Final Archive remains LOCKED.`
-      );
+    const archiveRecord = {
+      originalNumber: Number(number),
+      member: { ...m },
+      paymentHistory: history,
+      paymentCorrections: corrections,
+      reason,
+      notes,
+      paidMonthCount: count,
+      archivedAt: now,
+      archivedBy: uid
+    };
 
+    if (!confirm(
+      `Archive #${number} — ${m.name}?\n` +
+      `Paid months: ${count}\n` +
+      `Payment history will be preserved.`
+    )) {
       return;
     }
 
-    throw Error(
-      'Final Archive requires a secure server-side workflow.'
+    const changes = {};
+
+    changes[`archivedMembers/${number}`] = archiveRecord;
+    changes[`members/${number}/status`] = 'archived';
+    changes[`members/${number}/archivedAt`] = now;
+    changes[`members/${number}/archivedBy`] = uid;
+
+    await update(ref(db), changes);
+
+    show('archiveMemberPanel', false);
+
+    notify(
+      `Member #${number} archived. Payment history preserved.`
     );
 
   } catch (e) {
-    notify(
-      'Archive stopped: ' + e.message,
-      true
-    );
+    notify('Archive failed: ' + e.message, true);
 
   } finally {
     archiveBusy = false;
     updateArchiveButton();
   }
 }
+
 
 $('archiveMemberForm').onsubmit =
   archiveMemberSafely;
