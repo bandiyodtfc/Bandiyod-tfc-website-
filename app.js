@@ -2264,6 +2264,8 @@ $('archiveMemberConfirm').onchange =
   updateArchiveButton;
 
 function renderArchivedMembers() {
+
+function renderArchivedMembers() {
   const root = $('archivedMembersList');
   if (!root) return;
 
@@ -2273,19 +2275,14 @@ function renderArchivedMembers() {
     ($('archivedMembersSearch').value || '')
       .toLowerCase();
 
-  const entries = Object.entries(
-    archivedMembers
-  )
+  const entries = Object.entries(archivedMembers)
     .filter(([id, r]) =>
       [
         id,
         r.originalNumber,
         r.member?.name,
         r.reason
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(search)
+      ].join(' ').toLowerCase().includes(search)
     )
     .sort((a, b) =>
       (b[1].archivedAt || 0) -
@@ -2293,9 +2290,7 @@ function renderArchivedMembers() {
     );
 
   if (!entries.length) {
-    root.textContent =
-      'No archived members found.';
-
+    root.textContent = 'No archived members found.';
     return;
   }
 
@@ -2308,6 +2303,7 @@ function renderArchivedMembers() {
     '<th>Reason</th>' +
     '<th>Archived Date</th>' +
     '<th>History</th>' +
+    '<th>Action</th>' +
     '</tr></thead>';
 
   const body = document.createElement('tbody');
@@ -2320,32 +2316,105 @@ function renderArchivedMembers() {
       r.member?.name || '',
       r.reason || '',
       r.archivedAt
-        ? new Date(r.archivedAt)
-            .toLocaleDateString('en-IN')
+        ? new Date(r.archivedAt).toLocaleDateString('en-IN')
         : ''
     ]) {
       const c = document.createElement('td');
-
       c.textContent = v;
       row.append(c);
     }
 
-    const a = document.createElement('td');
+    const historyCell = document.createElement('td');
 
-    a.append(
-      button(
-        'View History',
-        () => renderArchivedHistory(id)
+    historyCell.append(
+      button('View History', () =>
+        renderArchivedHistory(id)
       )
     );
 
-    row.append(a);
+    row.append(historyCell);
+
+    const actionCell = document.createElement('td');
+
+    actionCell.append(
+      button('Restore', () =>
+        restoreArchivedMember(id)
+      )
+    );
+
+    row.append(actionCell);
     body.append(row);
   }
 
   table.append(body);
   root.append(table);
 }
+
+async function restoreArchivedMember(id) {
+  if (!isAdmin() || archiveBusy) return;
+
+  if (!membersLoaded || !archiveLoaded) {
+    return notify('Wait until database loading completes.', true);
+  }
+
+  const record = archivedMembers[id];
+
+  if (
+    !record ||
+    !record.member ||
+    Number(record.originalNumber) !== Number(id)
+  ) {
+    return notify('Invalid archive record.', true);
+  }
+
+  const number = String(record.originalNumber);
+
+  if (!confirm(
+    `Restore member #${number} — ${record.member.name}?\n` +
+    'The original payment history will be preserved.'
+  )) return;
+
+  archiveBusy = true;
+  updateArchiveButton();
+
+  try {
+    if (!current?.uid || !isAdmin()) {
+      throw Error('Admin authentication required.');
+    }
+
+    const memberSnapshot = await get(
+      ref(db, `members/${number}`)
+    );
+
+    const member = memberSnapshot.val();
+
+    if (!member || member.status !== 'archived') {
+      throw Error('Member is missing or not archived.');
+    }
+
+    const changes = {};
+
+    changes[`members/${number}/status`] = 'active';
+    changes[`members/${number}/archivedAt`] = null;
+    changes[`members/${number}/archivedBy`] = null;
+    changes[`archivedMembers/${number}`] = null;
+
+    await update(ref(db), changes);
+
+    delete archivedMembers[number];
+    renderArchivedMembers();
+
+    notify(`Member #${number} restored successfully.`);
+
+  } catch (e) {
+    notify('Restore failed: ' + e.message, true);
+
+  } finally {
+    archiveBusy = false;
+    updateArchiveButton();
+  }
+}
+
 
 function renderArchivedHistory(id) {
   if (!isAdmin()) return;
