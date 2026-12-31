@@ -6764,3 +6764,74 @@ console.info("TFC portal v91.0 loaded — matching v91 database rules required."
   panel.insertBefore(root, $('adminPaymentList'));
   onAuthStateChanged(auth, () => { report.textContent = ''; repair.disabled = true; });
 })();
+
+/* TFC BANDIYOD — TOTAL MEMBERSHIP EXCEL REPORT v1.0
+   Admin-only, read-only export. Includes paid and unpaid months
+   from each member's joining month through the current month.
+   Exports Excel-compatible UTF-8 CSV; no Firebase writes.
+*/
+(() => {
+  const exportButton = $('downloadTotalExcel');
+  if (!exportButton) return;
+
+  function csvCell(value) {
+    let text = String(value ?? '');
+    // Prevent spreadsheet formula execution from member-entered text.
+    if (/^[=+@\-]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+
+  exportButton.addEventListener('click', () => {
+    if (!isAdmin()) {
+      notify('Admin access required.', true);
+      return;
+    }
+    if (!adminHistoryLoaded || !adminCorrectionsLoaded) {
+      notify('Please wait. Payment history is still loading.', true);
+      return;
+    }
+
+    const rows = [[
+      'Member Number', 'Name', 'Mobile', 'Status',
+      'Paid Months', 'Unpaid Months',
+      'Paid Month Count', 'Unpaid Month Count', 'Paid Amount (INR)'
+    ]];
+
+    const entries = Object.entries(memberList || {})
+      .sort((a, b) => Number(a[0]) - Number(b[0]));
+
+    for (const [number, member] of entries) {
+      const history = adminHistoryCache[number] || {};
+      const corrections = adminCorrections[number] || {};
+      const paid = paidMonths(member, history, corrections);
+      const periods = historyPeriods(member, paid, 'all');
+      const paidSet = new Set(paid);
+      const unpaid = periods.filter(period => !paidSet.has(period));
+
+      rows.push([
+        number,
+        member?.name || '',
+        member?.phone || '',
+        member?.status || 'active',
+        paid.slice().sort().join(', '),
+        unpaid.join(', '),
+        paid.length,
+        unpaid.length,
+        paid.length * MONTHLY_FEE
+      ]);
+    }
+
+    const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `TFC_Total_Membership_Report_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify(`Excel report downloaded: ${entries.length} members.`);
+  });
+})();
+
