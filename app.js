@@ -6771,7 +6771,18 @@ console.info("TFC portal v91.0 loaded — matching v91 database rules required."
    Exports Excel-compatible UTF-8 CSV; no Firebase writes.
 */
 (() => {
-  const exportButton = $('downloadTotalExcel');
+  // Create the export control inside the existing admin dashboard.
+  // This keeps portal.html unchanged and does not replace existing controls.
+  let exportButton = $('downloadTotalExcel');
+  const adminRoot = $('admin');
+  if (!exportButton && adminRoot) {
+    exportButton = document.createElement('button');
+    exportButton.type = 'button';
+    exportButton.id = 'downloadTotalExcel';
+    exportButton.className = 'secondary';
+    exportButton.textContent = 'Download Total Membership Excel';
+    adminRoot.insertBefore(exportButton, adminRoot.firstChild);
+  }
   if (!exportButton) return;
 
   function csvCell(value) {
@@ -6786,7 +6797,7 @@ console.info("TFC portal v91.0 loaded — matching v91 database rules required."
       notify('Admin access required.', true);
       return;
     }
-    if (!adminHistoryLoaded || !adminCorrectionsLoaded) {
+    if (!membersLoaded || !adminHistoryLoaded || !adminCorrectionsLoaded) {
       notify('Please wait. Payment history is still loading.', true);
       return;
     }
