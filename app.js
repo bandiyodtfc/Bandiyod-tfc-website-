@@ -6771,19 +6771,17 @@ console.info("TFC portal v91.0 loaded — matching v91 database rules required."
    Exports Excel-compatible UTF-8 CSV; no Firebase writes.
 */
 (() => {
-  // Create the export control inside the existing admin dashboard.
-  // This keeps portal.html unchanged and does not replace existing controls.
+  // Add the export control to the existing admin tab row.
+  // This keeps the change inside app.js; no HTML edit is required.
+  const tabs = $('tabMembers')?.parentElement;
+  if (!tabs) return;
+
   let exportButton = $('downloadTotalExcel');
-  const adminRoot = $('admin');
-  if (!exportButton && adminRoot) {
-    exportButton = document.createElement('button');
-    exportButton.type = 'button';
+  if (!exportButton) {
+    exportButton = button('Download Membership Excel', () => exportReport(), 'secondary');
     exportButton.id = 'downloadTotalExcel';
-    exportButton.className = 'secondary';
-    exportButton.textContent = 'Download Total Membership Excel';
-    adminRoot.insertBefore(exportButton, adminRoot.firstChild);
+    tabs.append(exportButton);
   }
-  if (!exportButton) return;
 
   function csvCell(value) {
     let text = String(value ?? '');
@@ -6792,12 +6790,12 @@ console.info("TFC portal v91.0 loaded — matching v91 database rules required."
     return '"' + text.replace(/"/g, '""') + '"';
   }
 
-  exportButton.addEventListener('click', () => {
+  function exportReport() {
     if (!isAdmin()) {
       notify('Admin access required.', true);
       return;
     }
-    if (!membersLoaded || !adminHistoryLoaded || !adminCorrectionsLoaded) {
+    if (!adminHistoryLoaded || !adminCorrectionsLoaded) {
       notify('Please wait. Payment history is still loading.', true);
       return;
     }
@@ -6843,6 +6841,9 @@ console.info("TFC portal v91.0 loaded — matching v91 database rules required."
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     notify(`Excel report downloaded: ${entries.length} members.`);
-  });
+  }
+
+  // Button was created with a callback above; attach the report action now.
+  exportButton.onclick = exportReport;
 })();
 
