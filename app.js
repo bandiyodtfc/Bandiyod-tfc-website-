@@ -672,18 +672,29 @@ async function handleAuthChange(user) {
 }
 
 
+let googleLoginBusy = false;
+
 $('signIn').onclick = async () => {
+  if (googleLoginBusy) return;
+
+  googleLoginBusy = true;
+
+  const btn = $('signIn');
+  if (btn) btn.disabled = true;
+
   try {
     await signInWithPopup(
       auth,
       new GoogleAuthProvider()
     );
-
   } catch (e) {
     notify(
       'Login error: ' + e.message,
       true
     );
+  } finally {
+    googleLoginBusy = false;
+    if (btn) btn.disabled = false;
   }
 };
 
