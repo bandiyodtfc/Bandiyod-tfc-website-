@@ -2263,7 +2263,6 @@ function updateArchiveButton() {
 $('archiveMemberConfirm').onchange =
   updateArchiveButton;
 
-function renderArchivedMembers() {
 
 function renderArchivedMembers() {
   const root = $('archivedMembersList');
