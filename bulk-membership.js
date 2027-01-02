@@ -1,7 +1,7 @@
 
 /*
  TFC BANDIYOD
- BULK MEMBERSHIP PAYMENT v1.1
+ BULK MEMBERSHIP PAYMENT v1.2
 
  - Persistent in-memory pending drafts during member search
  - Multiple member selection
@@ -129,6 +129,13 @@ function memberStart(member) {
   return validPeriod(raw) && raw >= FIRST_PERIOD
     ? raw
     : FIRST_PERIOD;
+}
+
+// Return a YYYY-MM period shifted by a whole number of months.
+function addMonths(period, count) {
+  const [year, month] = period.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1 + count, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
 function isHistoricalPaid(history, period) {
@@ -787,26 +794,26 @@ async function saveOneMember(
   const history = historySnap.val() || {};
   const corrections = correctionSnap.val() || {};
 
+  // Continue from the latest month already marked Paid.
+  // Do not stop at the current calendar month: advance into future months
+  // when the amount received covers more than the remaining current-year dues.
   const paid = paidPeriodSet(member, history);
-
-  const currentPeriod = localToday().slice(0, 7);
-
   const start = memberStart(member);
 
-  const eligible = monthRange(start, currentPeriod)
-    .filter(period => !paid.has(period));
+  const latestPaid = [...paid]
+    .filter(period => period >= start)
+    .sort()
+    .at(-1);
+
+  const firstNewPeriod = latestPaid
+    ? addMonths(latestPaid, 1)
+    : start;
 
   const monthCount = amount / FEE;
-
-  if (eligible.length < monthCount) {
-
-    throw new Error(
-      `Only ${eligible.length} unpaid month(s) are available through ${currentPeriod}.`
-    );
-
-  }
-
-  const periods = eligible.slice(0, monthCount);
+  const periods = monthRange(
+    firstNewPeriod,
+    addMonths(firstNewPeriod, monthCount - 1)
+  );
 
   const hasCancelledRecord = periods.some(period =>
 
@@ -1298,5 +1305,5 @@ if (document.readyState === "loading") {
 }
 
 console.info(
-  "TFC Bulk Membership Payment v1.1 loaded."
+  "TFC Bulk Membership Payment v1.2 loaded."
 );
