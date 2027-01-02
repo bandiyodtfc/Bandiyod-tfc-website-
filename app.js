@@ -6021,14 +6021,14 @@ console.info('TFC v88.5 loaded');
     }
 
     // International numbers must include +country code or 00country code.
+    // Strip every non-digit separator (including copied Unicode spaces/newlines).
     // wa.me expects digits only, without the leading + or 00.
-    const compact = raw.replace(/[\s()-]/g, '');
     let international = '';
 
-    if (compact.startsWith('+')) {
-      international = compact.slice(1);
-    } else if (compact.startsWith('00')) {
-      international = compact.slice(2);
+    if (raw.startsWith('+')) {
+      international = digitsOnly;
+    } else if (raw.startsWith('00')) {
+      international = digitsOnly.slice(2);
     } else {
       return null;
     }
