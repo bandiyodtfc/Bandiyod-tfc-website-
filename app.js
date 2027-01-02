@@ -108,10 +108,15 @@ const validDate = s => {
 };
 
 const validPhone = s =>
-  !s || /^[0-9+\s()-]{7,15}$/.test(s);
+  !s || /^[0-9+\s()-]{7,20}$/.test(String(s));
 
-const validMemberMobile = s =>
-  /^[0-9]{10}$/.test(String(s || ''));
+const validMemberMobile = s => {
+  const value = String(s || '').trim().replace(/[\s()-]/g, '');
+
+  if (/^[6-9]\d{9}$/.test(value)) return true;
+
+  return /^\+?[1-9]\d{7,14}$/.test(value);
+};
 
 const validNumber = n =>
   Number.isSafeInteger(Number(n)) &&
@@ -877,7 +882,7 @@ function setupMemberPhoneProfile() {
       );
 
       const input = prompt(
-        'Enter your 10-digit mobile number:',
+        'Enter mobile number with country code (e.g. +919876543210), or a 10-digit Indian number:',
         oldPhone
       );
 
@@ -887,7 +892,7 @@ function setupMemberPhoneProfile() {
 
       if (!validMemberMobile(phone)) {
         notify(
-          'Enter a valid 10-digit mobile number.',
+          'Enter a valid mobile number. Use +country code for international numbers.',
           true
         );
 
@@ -5958,7 +5963,7 @@ if (autoAmountInputV885) {
 console.info('TFC v88.5 loaded');
 
 /*
- TFC BANDIYOD — WhatsApp Receipt Add-on v89.0
+ TFC BANDIYOD — WhatsApp Receipt Add-on v89.1 (International Numbers)
 
  Paste at the VERY END of existing app.js
  (after v88.5).
@@ -6003,18 +6008,36 @@ console.info('TFC v88.5 loaded');
   memberPanel.append(panel);
 
   function whatsappNumber(phone) {
-    const digits = String(phone || '')
-      .replace(/\D/g, '');
+    const raw = String(phone || '').trim();
+    const digitsOnly = raw.replace(/\D/g, '');
 
-    if (/^[6-9]\d{9}$/.test(digits)) {
-      return '91' + digits;
+    // Keep the existing Indian 10-digit format working.
+    if (/^[6-9]\d{9}$/.test(digitsOnly)) {
+      return '91' + digitsOnly;
     }
 
-    if (/^91[6-9]\d{9}$/.test(digits)) {
-      return digits;
+    if (/^91[6-9]\d{9}$/.test(digitsOnly)) {
+      return digitsOnly;
     }
 
-    return null;
+    // International numbers must include +country code or 00country code.
+    // wa.me expects digits only, without the leading + or 00.
+    const compact = raw.replace(/[\s()-]/g, '');
+    let international = '';
+
+    if (compact.startsWith('+')) {
+      international = compact.slice(1);
+    } else if (compact.startsWith('00')) {
+      international = compact.slice(2);
+    } else {
+      return null;
+    }
+
+    if (!/^[1-9]\d{7,14}$/.test(international)) {
+      return null;
+    }
+
+    return international;
   }
 
   function dateText(value) {
